@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 import anthropic
+import httpx
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, StreamingResponse
@@ -21,6 +22,7 @@ from .busqueda import buscar
 from .config import Ajustes, ajustes
 from .db import BaseDeDatos
 from .embeddings import Embeddings, crear_embeddings
+from .gemini import ClienteGemini, ErrorGemini
 from .pdf import PdfNoValido
 
 log = logging.getLogger("docuchat")
@@ -54,12 +56,7 @@ def crear_app(
         propia = db is None  # solo se cierra al terminar si la ha abierto la aplicación
         db = db or BaseDeDatos(config.database_url)
         embeddings = embeddings or crear_embeddings(config.embeddings, config.modelo_embeddings)
-        if ia is None:
-            ia = (
-                ClienteDePrueba()
-                if config.ia == "prueba"
-                else ClienteClaude(config.modelo, config.esfuerzo, config.max_tokens)
-            )
+        ia = ia or crear_ia(config)
         documentos.borrar_caducados(db, config.horas_documentos_sesion)
 
         # Los ejemplos se cargan en segundo plano: el modelo de embeddings tarda en arrancar
@@ -104,7 +101,8 @@ def crear_app(
         return {
             "ok": True,
             "ejemplos_listos": estado["ejemplos_listos"],
-            "modelo": config.modelo,
+            "proveedor": config.ia,
+            "modelo": {"gemini": config.modelo_gemini, "claude": config.modelo_claude}.get(config.ia, "sin IA"),
             "limites": {
                 "preguntas_por_dia": config.preguntas_por_ip_dia,
                 "documentos": config.max_documentos_sesion,
@@ -210,6 +208,16 @@ def crear_app(
     return app
 
 
+def crear_ia(config: Ajustes) -> ClienteIA:
+    if config.ia == "gemini":
+        return ClienteGemini(config.gemini_api_key, config.modelo_gemini, config.max_tokens)
+    if config.ia == "claude":
+        return ClienteClaude(config.modelo_claude, config.esfuerzo, config.max_tokens)
+    if config.ia == "prueba":
+        return ClienteDePrueba()
+    raise ValueError(f"IA desconocida: {config.ia} (usa gemini, claude o prueba)")
+
+
 def sse(evento: str, datos: object) -> str:
     return f"event: {evento}\ndata: {json.dumps(datos, ensure_ascii=False)}\n\n"
 
@@ -224,4 +232,12 @@ def mensaje_error(e: Exception) -> str:
         return "No se ha podido conectar con la API de Claude. Prueba otra vez."
     if isinstance(e, anthropic.APIStatusError):
         return "La API de Claude ha devuelto un error. Prueba otra vez en unos minutos."
+    if isinstance(e, ErrorGemini):
+        if e.estado == 429:
+            return "La demo ha agotado por ahora las peticiones gratuitas de la API de Gemini. Prueba más tarde."
+        if e.estado in (400, 401, 403):
+            return "El servidor no tiene configurada una clave válida de la API de Gemini."
+        return "La API de Gemini ha devuelto un error. Prueba otra vez en unos minutos."
+    if isinstance(e, httpx.TransportError):
+        return "No se ha podido conectar con la API de Gemini. Prueba otra vez."
     return "Error inesperado al generar la respuesta."

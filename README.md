@@ -1,8 +1,8 @@
 # DocuChat
 
-Asistente que responde preguntas sobre tus PDFs con la API de Claude. Cada dato de la respuesta lleva una cita: al pulsarla se ve el fragmento del documento, con la página y las frases usadas resaltadas.
+Asistente que responde preguntas sobre tus PDFs con IA generativa (Google Gemini o Claude). Cada dato de la respuesta lleva una cita: al pulsarla se ve el fragmento del documento y su página.
 
-**Stack:** Python · FastAPI · PostgreSQL + pgvector · FastEmbed · API de Claude · React + TypeScript · Vite · Docker
+**Stack:** Python · FastAPI · PostgreSQL + pgvector · FastEmbed · API de Gemini / Claude · React + TypeScript · Vite · Docker
 
 ![Pantalla principal](docs/capturas/inicio.png)
 
@@ -20,7 +20,7 @@ Asistente que responde preguntas sobre tus PDFs con la API de Claude. Cada dato 
 PDF ──► texto por página ──► fragmentos de ~1200 caracteres ──► embeddings ──► PostgreSQL
                                                                      (pgvector + texto completo)
 
-Pregunta ──► búsqueda híbrida ──► 8 fragmentos ──► Claude (bloques search_result) ──► respuesta con citas
+Pregunta ──► búsqueda híbrida ──► 8 fragmentos ──► Gemini o Claude ──► respuesta con citas
 ```
 
 1. **Lectura y fragmentos** (`app/pdf.py`): se extrae el texto de cada página con pypdf, se limpian los saltos de línea del maquetado y se divide en fragmentos que respetan las frases y se solapan un poco, para no partir una idea entre dos fragmentos.
@@ -30,20 +30,23 @@ Pregunta ──► búsqueda híbrida ──► 8 fragmentos ──► Claude (b
    - **Por palabras:** búsqueda de texto completo de PostgreSQL en español, que reconoce "precios" y "precio" como la misma palabra.
 
    Las dos listas se unen con *Reciprocal Rank Fusion*: cada resultado suma `1 / (60 + posición)` en cada lista. Así se encuentran tanto las preguntas formuladas con otras palabras como los términos exactos (nombres, siglas).
-4. **Respuesta con citas** (`app/asistente.py`):
-   - Los fragmentos se envían a Claude como bloques [`search_result`](https://platform.claude.com/docs/en/build-with-claude/search-results), divididos en frases y con las citas activadas.
-   - Claude responde en streaming e indica qué frases de qué fragmento respaldan cada parte de la respuesta.
-   - El backend reenvía al navegador el texto y las citas como eventos SSE.
+4. **Respuesta con citas:** el modelo se elige con la variable `IA`, y los dos dan el mismo resultado en la interfaz.
+   - **Gemini** (`app/gemini.py`, la opción de la demo porque su API tiene plan gratuito): recibe los fragmentos numerados y marca cada dato con su número, por ejemplo `[2]`. El backend detecta esas marcas mientras llega el texto, aunque una marca venga partida entre dos trozos del streaming, y las convierte en citas.
+   - **Claude** (`app/asistente.py`): los fragmentos se envían como bloques [`search_result`](https://platform.claude.com/docs/en/build-with-claude/search-results), divididos en frases y con las citas activadas. Claude indica exactamente qué frases respaldan cada parte de la respuesta, y la interfaz las resalta en el fragmento.
+   - En los dos casos, el backend reenvía al navegador el texto y las citas como eventos SSE.
 
 ## Coste y límites de la demo
 
-La API de Claude se paga por uso, así que la demo pública está acotada:
+La demo usa el **plan gratuito de la API de Gemini** (modelo `gemini-flash-latest`), así que no cuesta nada. Para no agotar su cupo diario:
 
 - **Por visitante:** 20 preguntas al día.
 - **En total:** 150 preguntas al día.
 - **PDFs:** 3 por sesión, de 10 MB y 80 páginas como máximo.
-- **Modelo:** Claude Opus 5.5 con esfuerzo `low` (respuestas rápidas y baratas). Si la API rechaza una petición por sus filtros de seguridad, la repite con otro modelo (`fallbacks`) en vez de cortar la respuesta.
 - **Errores:** si la API falla, la pregunta no se descuenta.
+
+En el plan gratuito, Google puede usar los textos enviados para mejorar sus productos; la web lo avisa junto a la subida de PDFs.
+
+Con `IA=claude` se usa Claude Opus 5.5, de pago por uso, con esfuerzo `low` para respuestas rápidas y baratas. Si sus filtros de seguridad rechazan una petición, la API la repite con otro modelo (`fallbacks`) en vez de cortar la respuesta.
 
 Todo se cambia con variables de entorno (ver `backend/app/config.py`).
 
@@ -52,10 +55,10 @@ Todo se cambia con variables de entorno (ver `backend/app/config.py`).
 ### Con Docker
 
 ```bash
-ANTHROPIC_API_KEY=tu-clave docker compose up --build
+GEMINI_API_KEY=tu-clave docker compose up --build
 ```
 
-Abre http://localhost:7860. Sin clave de API, `IA=prueba docker compose up --build` arranca un modo de prueba que, en vez de generar una respuesta, muestra las frases encontradas con sus citas.
+Abre http://localhost:7860. Con Claude: `IA=claude ANTHROPIC_API_KEY=tu-clave docker compose up --build`. Sin clave de API, `IA=prueba docker compose up --build` arranca un modo de prueba que, en vez de generar una respuesta, muestra las frases encontradas con sus citas.
 
 ### Para desarrollar
 
@@ -65,7 +68,7 @@ docker run -d --name docuchat-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=do
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,embeddings]"
-ANTHROPIC_API_KEY=tu-clave uvicorn app.main:crear_app --factory --reload
+GEMINI_API_KEY=tu-clave uvicorn app.main:crear_app --factory --reload
 
 cd frontend
 npm install
@@ -75,7 +78,7 @@ npm run dev          # http://localhost:5173 (las llamadas a /api van al backend
 ## Tests
 
 ```bash
-cd backend && pytest     # 24 tests: PDFs, fragmentos, búsqueda, límites, streaming y citas
+cd backend && pytest     # 32 tests: PDFs, fragmentos, búsqueda, límites, streaming y citas
 cd frontend && npm test  # citas, eventos SSE y componente de respuesta
 ```
 
@@ -99,6 +102,7 @@ backend/
     embeddings.py    Modelo local (FastEmbed) y versión sin modelo para tests
     busqueda.py      Búsqueda híbrida con pgvector + texto completo y RRF
     asistente.py     Petición a Claude con search_result y traducción del streaming
+    gemini.py        Petición a Gemini y conversión de las marcas [n] en citas
     limites.py       Límites diarios de preguntas
     db.py            Esquema y conexión a PostgreSQL
   datos/             PDFs de ejemplo
