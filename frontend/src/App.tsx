@@ -42,7 +42,7 @@ export default function App() {
         <h1>
           <span aria-hidden="true">📄</span> DocuChat
         </h1>
-        <p>Pregunta a tus PDFs. Claude responde citando la página de donde sale cada dato.</p>
+        <p>Pregunta a tus PDFs. La IA responde citando la página de donde sale cada dato.</p>
       </header>
       {error && (
         <p className="aviso aviso-error" role="alert">
@@ -68,7 +68,8 @@ export default function App() {
         <a href="https://derekposadas.github.io" target="_blank" rel="noopener">
           Derek Posadas
         </a>{" "}
-        · Python, FastAPI, PostgreSQL + pgvector, React y la API de Claude ·{" "}
+        · Python, FastAPI, PostgreSQL + pgvector y React
+        {estado && estado.proveedor !== "prueba" && <> · Respuestas generadas con {estado.modelo}</>} ·{" "}
         <a href="https://github.com/derekposadas/DocuChat" target="_blank" rel="noopener">
           Código
         </a>

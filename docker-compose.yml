@@ -1,6 +1,7 @@
 # Arranca DocuChat en local con PostgreSQL + pgvector.
-#   ANTHROPIC_API_KEY=... docker compose up --build   → http://localhost:7860
-# Sin clave, IA=prueba responde copiando las frases encontradas (sin IA).
+#   GEMINI_API_KEY=... docker compose up --build   → http://localhost:7860
+# Con Claude: IA=claude ANTHROPIC_API_KEY=... docker compose up --build
+# Sin clave: IA=prueba responde copiando las frases encontradas (sin IA).
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -20,8 +21,9 @@ services:
       - "7860:7860"
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/docuchat
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      IA: ${IA:-claude}
+      IA: ${IA:-gemini}
     depends_on:
       db:
         condition: service_healthy

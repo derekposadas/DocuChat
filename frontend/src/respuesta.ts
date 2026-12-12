@@ -38,7 +38,7 @@ export function aplicarEvento(respuesta: Respuesta, evento: EventoRespuesta): Re
         cita = { numero: citas.length + 1, fuente: evento.fuente, frases: [] };
         citas = [...citas, cita];
       }
-      if (!cita.frases.includes(evento.texto)) {
+      if (evento.texto && !cita.frases.includes(evento.texto)) {
         const actualizada = { ...cita, frases: [...cita.frases, evento.texto] };
         citas = citas.map((c) => (c.numero === actualizada.numero ? actualizada : c));
       }

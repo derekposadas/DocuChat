@@ -2,17 +2,18 @@
 
 La demo usa tres servicios:
 
-- **API de Claude:** de pago por uso.
+- **API de Gemini:** genera las respuestas, gratis.
 - **Neon:** base de datos, gratis.
 - **Hugging Face Spaces:** aplicación, gratis.
 
 Las claves se escriben solo en los formularios de cada servicio, nunca en el código.
 
-## 1. Clave de la API de Claude
+## 1. Clave de la API de Gemini
 
-1. En [console.anthropic.com](https://console.anthropic.com), crea una cuenta y añade saldo en **Billing**. Con los límites de la demo, unos pocos dólares dan para mucho.
-2. En **Settings → Limits**, pon un límite de gasto mensual: si algo fuera mal, no se pasará de esa cifra.
-3. En **API Keys**, crea una clave y guárdala para el paso 3.
+1. En [aistudio.google.com/apikey](https://aistudio.google.com/apikey), entra con tu cuenta de Google y pulsa **Create API key**. El plan gratuito no pide tarjeta.
+2. Guarda la clave para el paso 3.
+
+Si algún día prefieres usar Claude (de pago), pon en el Space la variable `IA=claude` y el secreto `ANTHROPIC_API_KEY` en lugar de la clave de Gemini.
 
 ## 2. Base de datos en Neon
 
@@ -29,7 +30,7 @@ La aplicación crea las tablas y activa la extensión `vector` al arrancar.
    - **Hardware:** CPU basic (gratis)
    - **Visibilidad:** Public
 2. En **Settings → Variables and secrets** del Space, añade:
-   - Secreto `ANTHROPIC_API_KEY`: la clave del paso 1.
+   - Secreto `GEMINI_API_KEY`: la clave del paso 1.
    - Secreto `DATABASE_URL`: la connection string del paso 2.
    - Variable `COOKIE_SEGURA` con el valor `true`.
 3. En tu perfil, entra en **Settings → Access Tokens** y crea un token de tipo *Write*. Si lo creas *Fine-grained*, dale permiso de escritura solo sobre el Space.

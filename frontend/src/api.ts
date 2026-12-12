@@ -17,6 +17,7 @@ export interface Fuente {
 
 export interface Estado {
   ejemplos_listos: boolean;
+  proveedor: "gemini" | "claude" | "prueba";
   modelo: string;
   limites: { preguntas_por_dia: number; documentos: number; mb_por_pdf: number; paginas_por_pdf: number; horas: number };
 }

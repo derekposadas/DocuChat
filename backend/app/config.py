@@ -11,11 +11,15 @@ class Ajustes(BaseSettings):
 
     database_url: str = "postgresql://postgres:postgres@localhost:5432/docuchat"
 
-    # Claude: la clave se lee de ANTHROPIC_API_KEY (el SDK la busca sola).
-    # ia="prueba" usa un sustituto sin IA para desarrollar sin clave.
-    ia: str = "claude"
-    modelo: str = "claude-opus-5-5"
-    esfuerzo: str = "low"  # low | medium | high | xhigh | max
+    # Modelo que redacta las respuestas:
+    #   "gemini"  API de Google Gemini, con plan gratuito (clave en GEMINI_API_KEY)
+    #   "claude"  API de Claude, de pago por uso (clave en ANTHROPIC_API_KEY)
+    #   "prueba"  sin IA: copia las frases encontradas, para desarrollar sin clave
+    ia: str = "gemini"
+    gemini_api_key: str = ""
+    modelo_gemini: str = "gemini-flash-latest"
+    modelo_claude: str = "claude-opus-5-5"
+    esfuerzo: str = "low"  # solo Claude: low | medium | high | xhigh | max
     max_tokens: int = 8000
 
     # Embeddings: "fastembed" (modelo local multilingüe) o "hash" (sin modelo, para tests)

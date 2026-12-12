@@ -136,6 +136,12 @@ export default function Documentos({ documentos, estado, excluidos, onCambiarExc
           ves y se borran a las {limites.horas} horas.
         </p>
       )}
+      {estado?.proveedor === "gemini" && (
+        <p className="ayuda">
+          Las respuestas las genera la API gratuita de Google Gemini, que puede usar los textos enviados para mejorar
+          sus productos: no subas documentos confidenciales.
+        </p>
+      )}
     </aside>
   );
 }

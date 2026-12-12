@@ -46,3 +46,13 @@ describe("respuesta", () => {
     expect(leerEventoSse(": comentario")).toBeNull();
   });
 });
+
+describe("citas sin frases concretas (Gemini)", () => {
+  it("numera la fuente sin guardar frases vacías", () => {
+    const r = aplicar([
+      { tipo: "texto", texto: "Cuesta 20 €" },
+      { tipo: "cita", fuente: 0, texto: "" },
+    ]);
+    expect(r.citas).toEqual([{ numero: 1, fuente: 0, frases: [] }]);
+  });
+});

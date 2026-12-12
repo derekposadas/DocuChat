@@ -5,6 +5,7 @@ description = "Asistente que responde preguntas sobre tus PDFs con Claude, citan
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.20,<3",
+    "httpx>=0.28",
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
     "python-multipart>=0.0.20",
