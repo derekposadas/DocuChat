@@ -24,7 +24,11 @@ Pregunta ──► búsqueda híbrida ──► 8 fragmentos ──► Gemini o 
 ```
 
 1. **Lectura y fragmentos** (`app/pdf.py`): se extrae el texto de cada página con pypdf, se limpian los saltos de línea del maquetado y se divide en fragmentos que respetan las frases y se solapan un poco, para no partir una idea entre dos fragmentos.
-2. **Embeddings** (`app/embeddings.py`): cada fragmento se convierte en un vector de 384 dimensiones con `paraphrase-multilingual-MiniLM-L12-v2`. El modelo se ejecuta en el propio servidor con FastEmbed (ONNX, sin GPU), así que no hace falta otra API de pago.
+2. **Embeddings** (`app/embeddings.py`): cada fragmento se convierte en un vector de 384 dimensiones. Hay dos opciones:
+   - **API de Gemini** (`gemini-embedding-001`, gratis): es la que usa la demo, porque no ocupa memoria en el servidor y cabe en un plan gratuito de 512 MB. Se pide en lotes de 100 textos, se reintenta si se supera el límite por minuto y se recorta a 384 dimensiones.
+   - **Modelo local** (`paraphrase-multilingual-MiniLM-L12-v2` con FastEmbed, ONNX sin GPU): funciona sin red ni clave, pero necesita alrededor de 1 GB de RAM.
+
+   Si se cambia de modelo, la aplicación lo detecta al arrancar y vuelve a calcular los vectores, porque los de modelos distintos no se pueden comparar.
 3. **Búsqueda híbrida** (`app/busqueda.py`): una sola consulta SQL combina dos búsquedas:
    - **Por significado:** distancia coseno con pgvector y un índice HNSW.
    - **Por palabras:** búsqueda de texto completo de PostgreSQL en español, que reconoce "precios" y "precio" como la misma palabra.
@@ -68,7 +72,7 @@ docker run -d --name docuchat-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=do
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,embeddings]"
-GEMINI_API_KEY=tu-clave uvicorn app.main:crear_app --factory --reload
+GEMINI_API_KEY=tu-clave uvicorn app.main:crear_app --factory --reload   # o EMBEDDINGS=fastembed para el modelo local
 
 cd frontend
 npm install
@@ -78,19 +82,20 @@ npm run dev          # http://localhost:5173 (las llamadas a /api van al backend
 ## Tests
 
 ```bash
-cd backend && pytest     # 32 tests: PDFs, fragmentos, búsqueda, límites, streaming y citas
+cd backend && pytest     # 37 tests: PDFs, fragmentos, búsqueda, límites, streaming y citas
 cd frontend && npm test  # citas, eventos SSE y componente de respuesta
 ```
 
 - **Backend:** los tests usan un PostgreSQL real (`TEST_DATABASE_URL`, por defecto el puerto 5433), embeddings sin modelo y un cliente de IA falso, así que no gastan llamadas a la API.
-- **CI** (GitHub Actions) ejecuta los tests de backend y frontend y construye la imagen Docker con el modelo de embeddings real. Después hace una pregunta de punta a punta.
+- **CI** (GitHub Actions) ejecuta los tests de backend y frontend y construye la imagen Docker con el modelo de embeddings local. Después hace una pregunta de punta a punta.
 
 ## Despliegue
 
-- **Aplicación:** [Hugging Face Spaces](https://huggingface.co/spaces), con Docker (2 vCPU y 16 GB de RAM gratis, suficiente para el modelo de embeddings).
+- **Aplicación:** [Render](https://render.com), con Docker en el plan gratuito y el blueprint `render.yaml`.
 - **Base de datos:** [Neon](https://neon.tech) (PostgreSQL con pgvector, plan gratuito).
+- **IA:** la API de Gemini, tanto para las respuestas como para los embeddings, con su plan gratuito.
 
-Cada cambio en `main` que pasa el CI se publica solo en el Space. Los pasos para configurarlo están en [docs/despliegue.md](docs/despliegue.md).
+Render vuelve a desplegar solo cada vez que cambia `main`. Los pasos para configurarlo están en [docs/despliegue.md](docs/despliegue.md).
 
 ## Estructura
 
@@ -99,7 +104,7 @@ backend/
   app/
     main.py          API (FastAPI): documentos, preguntas en streaming (SSE), sesión, frontend
     pdf.py           Lectura de PDFs y división en fragmentos
-    embeddings.py    Modelo local (FastEmbed) y versión sin modelo para tests
+    embeddings.py    API de Gemini, modelo local (FastEmbed) y versión sin modelo para tests
     busqueda.py      Búsqueda híbrida con pgvector + texto completo y RRF
     asistente.py     Petición a Claude con search_result y traducción del streaming
     gemini.py        Petición a Gemini y conversión de las marcas [n] en citas

@@ -74,6 +74,27 @@ def borrar_caducados(db: BaseDeDatos, horas: int) -> int:
     return borrados
 
 
+def comprobar_modelo_embeddings(db: BaseDeDatos, nombre: str) -> bool:
+    """Los vectores de modelos distintos no se pueden comparar. Si el modelo ha cambiado
+    desde la última vez, se borran los documentos (los de ejemplo se vuelven a cargar)."""
+    with db.conexion() as conexion:
+        fila = conexion.execute("SELECT valor FROM ajustes_guardados WHERE clave = 'embeddings'").fetchone()
+        if fila and fila["valor"] == nombre:
+            return False
+        # Sin registro pero con documentos: vienen de una versión anterior, de modelo desconocido
+        hay_documentos = conexion.execute("SELECT EXISTS (SELECT 1 FROM documentos) AS hay").fetchone()["hay"]
+        if fila or hay_documentos:
+            anterior = fila["valor"] if fila else "desconocido"
+            log.warning("El modelo de embeddings ha cambiado (%s → %s): se borran los documentos", anterior, nombre)
+            conexion.execute("DELETE FROM documentos")
+        conexion.execute(
+            """INSERT INTO ajustes_guardados (clave, valor) VALUES ('embeddings', %s)
+               ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor""",
+            (nombre,),
+        )
+    return bool(fila) or hay_documentos
+
+
 def cargar_ejemplos(db: BaseDeDatos, embeddings: Embeddings, carpeta: Path) -> int:
     """Carga los PDF de la carpeta de ejemplos que aún no estén en la base de datos."""
     with db.conexion() as conexion:

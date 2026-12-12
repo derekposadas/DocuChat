@@ -55,7 +55,10 @@ def crear_app(
         nonlocal db, embeddings, ia
         propia = db is None  # solo se cierra al terminar si la ha abierto la aplicación
         db = db or BaseDeDatos(config.database_url)
-        embeddings = embeddings or crear_embeddings(config.embeddings, config.modelo_embeddings)
+        embeddings = embeddings or crear_embeddings(
+            config.embeddings, config.modelo_embeddings_local, config.modelo_embeddings_gemini, config.gemini_api_key
+        )
+        documentos.comprobar_modelo_embeddings(db, embeddings.nombre)
         ia = ia or crear_ia(config)
         documentos.borrar_caducados(db, config.horas_documentos_sesion)
 
@@ -80,17 +83,13 @@ def crear_app(
         if docuchat_sesion and 20 <= len(docuchat_sesion) <= 64:
             return docuchat_sesion
         nueva = secrets.token_urlsafe(24)
-        # En producción (HTTPS) la cookie también funciona si la página se abre dentro de un
-        # iframe, como en Hugging Face Spaces: SameSite=None + Partitioned (CHIPS)
-        segura = config.cookie_segura
         response.set_cookie(
             COOKIE_SESION,
             nueva,
             max_age=config.horas_documentos_sesion * 3600,
             httponly=True,
-            samesite="none" if segura else "lax",
-            secure=segura,
-            partitioned=segura,
+            samesite="lax",
+            secure=config.cookie_segura,  # en producción solo se envía por HTTPS
         )
         return nueva
 

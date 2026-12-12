@@ -22,9 +22,13 @@ class Ajustes(BaseSettings):
     esfuerzo: str = "low"  # solo Claude: low | medium | high | xhigh | max
     max_tokens: int = 8000
 
-    # Embeddings: "fastembed" (modelo local multilingüe) o "hash" (sin modelo, para tests)
-    embeddings: str = "fastembed"
-    modelo_embeddings: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    # Embeddings:
+    #   "gemini"     API de Gemini (gratis, misma clave); no ocupa memoria en el servidor
+    #   "fastembed"  modelo multilingüe ejecutado en el propio servidor (necesita ~1 GB de RAM)
+    #   "hash"       sin modelo ni red, para los tests
+    embeddings: str = "gemini"
+    modelo_embeddings_gemini: str = "gemini-embedding-001"
+    modelo_embeddings_local: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
     # Búsqueda
     fragmentos_por_pregunta: int = 8

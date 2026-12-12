@@ -38,6 +38,11 @@ CREATE INDEX IF NOT EXISTS fragmentos_documento ON fragmentos (documento_id);
 CREATE INDEX IF NOT EXISTS fragmentos_tsv ON fragmentos USING gin (tsv);
 CREATE INDEX IF NOT EXISTS fragmentos_embedding ON fragmentos USING hnsw (embedding vector_cosine_ops);
 
+CREATE TABLE IF NOT EXISTS ajustes_guardados (
+    clave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS uso_diario (
     dia       DATE NOT NULL DEFAULT current_date,
     clave     TEXT NOT NULL,                 -- hash de la IP, o '*' para el total

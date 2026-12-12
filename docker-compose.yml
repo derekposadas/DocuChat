@@ -16,7 +16,11 @@ services:
       retries: 30
 
   app:
-    build: .
+    build:
+      context: .
+      args:
+        # En local se usa el modelo de embeddings del propio servidor: buscar no necesita clave
+        MODELO_LOCAL: ${MODELO_LOCAL:-1}
     ports:
       - "7860:7860"
     environment:
@@ -24,6 +28,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       IA: ${IA:-gemini}
+      EMBEDDINGS: ${EMBEDDINGS:-fastembed}
     depends_on:
       db:
         condition: service_healthy

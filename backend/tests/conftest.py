@@ -34,7 +34,7 @@ def db() -> BaseDeDatos:
 @pytest.fixture(autouse=True)
 def vaciar(db: BaseDeDatos):
     with db.conexion() as conexion:
-        conexion.execute("TRUNCATE documentos, fragmentos, uso_diario RESTART IDENTITY CASCADE")
+        conexion.execute("TRUNCATE documentos, fragmentos, uso_diario, ajustes_guardados RESTART IDENTITY CASCADE")
 
 
 class IAFalsa:
