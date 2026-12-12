@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && ruff format --check .
+      - run: pytest -v
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  # Construye la imagen con el modelo de embeddings real y prueba una pregunta de punta a
+  # punta (con IA=prueba, para no gastar llamadas a la API de Claude)
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Arrancar con Docker Compose
+        run: IA=prueba docker compose up -d --build --wait
+      - name: Esperar a que se carguen los documentos de ejemplo
+        run: |
+          for i in $(seq 60); do
+            curl -s localhost:7860/api/estado | grep -q '"ejemplos_listos":true' && break
+            sleep 2
+          done
+          curl -s localhost:7860/api/documentos | tee documentos.json
+          grep -q GestorPro documentos.json
+      - name: Hacer una pregunta
+        run: |
+          curl -sN -X POST localhost:7860/api/preguntar -H 'Content-Type: application/json' \
+            -d '{"pregunta": "¿Qué base de datos usa TaskFlow?"}' | tee respuesta.txt
+          grep -q "event: cita" respuesta.txt
+          grep -q "TaskFlow" respuesta.txt
+      - name: Comprobar que se sirve el frontend
+        run: curl -sf localhost:7860/ | grep -q '<div id="root">'
+      - if: failure()
+        run: docker compose logs
+
+  # Publica en Hugging Face Spaces cuando se actualiza main. Requiere el secreto HF_TOKEN
+  # y la variable HF_SPACE (usuario/nombre-del-space); sin ellos, este paso se omite.
+  desplegar:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.HF_SPACE != ''
+    needs: [backend, frontend, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Subir a Hugging Face Spaces
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          mkdir /tmp/space && cd /tmp/space
+          cp -r "$GITHUB_WORKSPACE"/{Dockerfile,.dockerignore,backend,frontend,LICENSE} .
+          # Cabecera que Hugging Face necesita para saber cómo ejecutar el Space
+          { printf -- '---\ntitle: DocuChat\nemoji: 📄\ncolorFrom: red\ncolorTo: gray\nsdk: docker\napp_port: 7860\n'
+            printf -- 'pinned: false\nlicense: mit\nshort_description: Pregunta a tus PDFs con Claude y citas\n---\n\n'
+            cat "$GITHUB_WORKSPACE/README.md"; } > README.md
+          git init -q -b main
+          git lfs install --local
+          git lfs track "*.pdf"   # Hugging Face exige guardar los binarios con LFS
+          git add -A
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Despliegue de ${GITHUB_SHA::7}"
+          git push --force "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main

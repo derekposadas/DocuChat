@@ -1,0 +1,513 @@
+:root {
+  --fondo: #f6f7f9;
+  --superficie: #ffffff;
+  --texto: #1d2330;
+  --suave: #5d6677;
+  --borde: #e2e5eb;
+  --acento: #c4572f;
+  --acento-texto: #ffffff;
+  --acento-suave: #fbeae3;
+  --usuario: #1d2330;
+  --usuario-texto: #ffffff;
+  --resaltado: #ffe9a8;
+  --error: #b42318;
+  --error-fondo: #fdecea;
+  --sombra: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --radio: 12px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #12151b;
+    --superficie: #1b2029;
+    --texto: #e6e8ec;
+    --suave: #9aa3b2;
+    --borde: #2c333f;
+    --acento: #e07a52;
+    --acento-texto: #12151b;
+    --acento-suave: #3a2a24;
+    --usuario: #e6e8ec;
+    --usuario-texto: #12151b;
+    --resaltado: #5c4a12;
+    --error: #ff8a80;
+    --error-fondo: #3b1f1d;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+button,
+textarea,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--acento);
+}
+
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 16px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cabecera h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.cabecera p {
+  margin: 4px 0 0;
+  color: var(--suave);
+}
+
+.contenido {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 16px;
+  min-height: 0;
+}
+
+.panel {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+/* ---------- Documentos ---------- */
+
+.documentos {
+  padding: 16px;
+  align-self: start;
+}
+
+.documentos h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.documentos h3 {
+  margin: 16px 0 6px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--suave);
+}
+
+.ayuda {
+  margin: 4px 0;
+  color: var(--suave);
+  font-size: 0.85rem;
+}
+
+.lista-documentos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista-documentos li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.documento-nombre {
+  display: flex;
+  gap: 8px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.documento-nombre input {
+  margin-top: 4px;
+  accent-color: var(--acento);
+}
+
+.documento-nombre span {
+  overflow-wrap: anywhere;
+}
+
+.documento-nombre small {
+  display: block;
+  color: var(--suave);
+}
+
+.zona-subida {
+  margin-top: 12px;
+  padding: 16px;
+  border: 2px dashed var(--borde);
+  border-radius: var(--radio);
+  text-align: center;
+}
+
+.zona-subida.arrastrando {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+}
+
+.zona-subida p {
+  margin: 6px 0 0;
+}
+
+/* ---------- Botones ---------- */
+
+.boton {
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.boton:hover:not(:disabled) {
+  border-color: var(--acento);
+}
+
+.boton-principal {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--acento-texto);
+}
+
+.boton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.boton-icono {
+  border: none;
+  background: none;
+  color: var(--suave);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.boton-icono:hover {
+  color: var(--error);
+  background: var(--error-fondo);
+}
+
+.enlace {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--suave);
+  text-align: left;
+}
+
+.enlace:hover {
+  color: var(--texto);
+}
+
+button:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* ---------- Chat ---------- */
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 70vh;
+  max-height: calc(100vh - 160px);
+}
+
+.mensajes {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bienvenida {
+  margin: auto;
+  text-align: center;
+  max-width: 520px;
+}
+
+.bienvenida h2 {
+  margin: 0 0 6px;
+}
+
+.bienvenida p {
+  color: var(--suave);
+}
+
+.sugerencias {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.sugerencia {
+  border: 1px solid var(--borde);
+  background: var(--fondo);
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+.sugerencia:hover {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+}
+
+.mensaje {
+  max-width: 85%;
+  border-radius: var(--radio);
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+}
+
+.mensaje-usuario {
+  align-self: flex-end;
+  background: var(--usuario);
+  color: var(--usuario-texto);
+  white-space: pre-wrap;
+}
+
+.mensaje-asistente {
+  align-self: flex-start;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  width: 85%;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol {
+  margin: 0 0 10px;
+}
+
+.cita {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4em;
+  height: 1.4em;
+  padding: 0 4px;
+  margin: 0 2px;
+  border: none;
+  border-radius: 6px;
+  background: var(--acento-suave);
+  color: var(--acento);
+  font-size: 0.75em;
+  font-weight: 700;
+  vertical-align: super;
+  line-height: 1;
+  cursor: pointer;
+}
+
+button.cita:hover,
+.cita.activa {
+  background: var(--acento);
+  color: var(--acento-texto);
+}
+
+.lista-fuentes {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--borde);
+  font-size: 0.85rem;
+}
+
+.lista-fuentes .cita {
+  vertical-align: baseline;
+}
+
+.panel-fuente {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  font-size: 0.9rem;
+}
+
+.panel-fuente-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-fuente .cita {
+  vertical-align: baseline;
+}
+
+.fragmento {
+  margin: 8px 0 0;
+  color: var(--suave);
+  white-space: pre-wrap;
+}
+
+.fragmento mark {
+  background: var(--resaltado);
+  color: var(--texto);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.pensando {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+
+.pensando span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--suave);
+  animation: latido 1.2s infinite ease-in-out;
+}
+
+.pensando span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.pensando span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.pensando small {
+  margin-left: 8px;
+  color: var(--suave);
+}
+
+@keyframes latido {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.formulario {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--borde);
+  align-items: flex-end;
+}
+
+.formulario textarea {
+  flex: 1;
+  resize: none;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--fondo);
+}
+
+/* ---------- Avisos ---------- */
+
+.aviso {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.aviso-error {
+  background: var(--error-fondo);
+  color: var(--error);
+}
+
+.girando {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--borde);
+  border-top-color: var(--acento);
+  border-radius: 50%;
+  animation: giro 0.8s linear infinite;
+  vertical-align: -1px;
+}
+
+@keyframes giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pie {
+  text-align: center;
+  color: var(--suave);
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pensando span,
+  .girando {
+    animation: none;
+  }
+}
+
+/* ---------- Móvil ---------- */
+
+@media (max-width: 760px) {
+  .contenido {
+    grid-template-columns: 1fr;
+  }
+
+  .chat {
+    order: -1; /* en el móvil, primero la conversación */
+    min-height: 60vh;
+    max-height: none;
+  }
+
+  .mensaje,
+  .mensaje-asistente {
+    max-width: 100%;
+    width: auto;
+  }
+
+  .mensajes {
+    padding: 14px;
+  }
+}

@@ -1,0 +1,46 @@
+"""Configuración de la aplicación, leída de variables de entorno."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Ajustes(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "postgresql://postgres:postgres@localhost:5432/docuchat"
+
+    # Claude: la clave se lee de ANTHROPIC_API_KEY (el SDK la busca sola).
+    # ia="prueba" usa un sustituto sin IA para desarrollar sin clave.
+    ia: str = "claude"
+    modelo: str = "claude-opus-5-5"
+    esfuerzo: str = "low"  # low | medium | high | xhigh | max
+    max_tokens: int = 8000
+
+    # Embeddings: "fastembed" (modelo local multilingüe) o "hash" (sin modelo, para tests)
+    embeddings: str = "fastembed"
+    modelo_embeddings: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+
+    # Búsqueda
+    fragmentos_por_pregunta: int = 8
+
+    # Límites de la demo pública, para controlar el coste
+    preguntas_por_ip_dia: int = 20
+    preguntas_totales_dia: int = 150
+    max_documentos_sesion: int = 3
+    max_mb_pdf: int = 10
+    max_paginas_pdf: int = 80
+    horas_documentos_sesion: int = 24
+
+    # Documentos de ejemplo que se cargan al arrancar
+    carpeta_ejemplos: Path = Path(__file__).resolve().parent.parent / "datos"
+    # Carpeta con el frontend compilado (si existe, se sirve en /)
+    carpeta_frontend: Path = Path(__file__).resolve().parent.parent / "static"
+
+    cookie_segura: bool = False
+
+
+@lru_cache
+def ajustes() -> Ajustes:
+    return Ajustes()

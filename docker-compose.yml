@@ -1,0 +1,34 @@
+# Arranca DocuChat en local con PostgreSQL + pgvector.
+#   ANTHROPIC_API_KEY=... docker compose up --build   → http://localhost:7860
+# Sin clave, IA=prueba responde copiando las frases encontradas (sin IA).
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: docuchat
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d docuchat"]
+      interval: 2s
+      retries: 30
+
+  app:
+    build: .
+    ports:
+      - "7860:7860"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/docuchat
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      IA: ${IA:-claude}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7860/api/estado')"]
+      interval: 3s
+      retries: 40
+
+volumes:
+  datos:
