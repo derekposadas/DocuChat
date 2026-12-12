@@ -1,0 +1,15 @@
+# Blueprint de Render: la aplicación (Docker, plan gratuito). La base de datos está en Neon.
+# Render vuelve a desplegar solo cada vez que cambia la rama main.
+services:
+  - type: web
+    name: docuchat
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/estado
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: COOKIE_SEGURA
+        value: "true"

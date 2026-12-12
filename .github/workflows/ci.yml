@@ -49,8 +49,8 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Construye la imagen con el modelo de embeddings real y prueba una pregunta de punta a
-  # punta (con IA=prueba, para no gastar llamadas a la API de Claude)
+  # Construye la imagen con el modelo de embeddings local y prueba una pregunta de punta a
+  # punta (con IA=prueba, sin llamar a ninguna API)
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -75,29 +75,5 @@ jobs:
         run: curl -sf localhost:7860/ | grep -q '<div id="root">'
       - if: failure()
         run: docker compose logs
-
-  # Publica en Hugging Face Spaces cuando se actualiza main. Requiere el secreto HF_TOKEN
-  # y la variable HF_SPACE (usuario/nombre-del-space); sin ellos, este paso se omite.
-  desplegar:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.HF_SPACE != ''
-    needs: [backend, frontend, docker]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Subir a Hugging Face Spaces
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE: ${{ vars.HF_SPACE }}
-        run: |
-          mkdir /tmp/space && cd /tmp/space
-          cp -r "$GITHUB_WORKSPACE"/{Dockerfile,.dockerignore,backend,frontend,LICENSE} .
-          # Cabecera que Hugging Face necesita para saber cómo ejecutar el Space
-          { printf -- '---\ntitle: DocuChat\nemoji: 📄\ncolorFrom: red\ncolorTo: gray\nsdk: docker\napp_port: 7860\n'
-            printf -- 'pinned: false\nlicense: mit\nshort_description: Pregunta a tus PDFs con Claude y citas\n---\n\n'
-            cat "$GITHUB_WORKSPACE/README.md"; } > README.md
-          git init -q -b main
-          git lfs install --local
-          git lfs track "*.pdf"   # Hugging Face exige guardar los binarios con LFS
-          git add -A
-          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Despliegue de ${GITHUB_SHA::7}"
-          git push --force "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main
+      - name: Construir la imagen de producción (embeddings de Gemini, sin modelo local)
+        run: docker build -t docuchat-produccion .
